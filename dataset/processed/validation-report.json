@@ -1,0 +1,290 @@
+{
+  "sourceDirectory": "dataset/original",
+  "processedDirectory": "dataset/processed",
+  "counts": {
+    "restaurants": 120,
+    "dishes": 3000,
+    "intents": 40,
+    "uniqueRestaurantIds": 120,
+    "uniqueDishIds": 3000,
+    "uniqueIntentIds": 40,
+    "duplicateRestaurantIds": 0,
+    "duplicateDishIds": 0,
+    "duplicateIntentIds": 0,
+    "orphanDishes": 0,
+    "duplicateRestaurantNameCount": 0,
+    "duplicateRestaurantDishNamePairs": 739,
+    "missingOrEmptyFields": 0,
+    "csvJsonRestaurantMismatches": 0,
+    "csvJsonDishMismatches": 0,
+    "unknownAllergenValues": 0
+  },
+  "distributions": {
+    "restaurantsByCity": {
+      "Bengaluru": 20,
+      "Chennai": 20,
+      "Delhi": 20,
+      "Hyderabad": 20,
+      "Mumbai": 20,
+      "Pune": 20
+    },
+    "restaurantsByCuisine": {
+      "Biryani": 14,
+      "Chinese": 15,
+      "Desserts": 13,
+      "Healthy": 15,
+      "North Indian": 15,
+      "Seafood": 15,
+      "South Indian": 18,
+      "Street Food": 15
+    },
+    "cuisinesByCity": {
+      "Bengaluru": {
+        "Chinese": 4,
+        "Desserts": 5,
+        "North Indian": 5,
+        "South Indian": 2,
+        "Street Food": 4
+      },
+      "Chennai": {
+        "Biryani": 5,
+        "Chinese": 1,
+        "Healthy": 4,
+        "North Indian": 1,
+        "Seafood": 4,
+        "South Indian": 5
+      },
+      "Delhi": {
+        "Chinese": 4,
+        "Desserts": 4,
+        "Healthy": 1,
+        "North Indian": 4,
+        "Seafood": 2,
+        "Street Food": 5
+      },
+      "Hyderabad": {
+        "Biryani": 5,
+        "Healthy": 5,
+        "Seafood": 5,
+        "South Indian": 5
+      },
+      "Mumbai": {
+        "Biryani": 4,
+        "Chinese": 1,
+        "Healthy": 5,
+        "Seafood": 4,
+        "South Indian": 4,
+        "Street Food": 2
+      },
+      "Pune": {
+        "Chinese": 5,
+        "Desserts": 4,
+        "North Indian": 5,
+        "South Indian": 2,
+        "Street Food": 4
+      }
+    },
+    "openStatus": {
+      "open": 111,
+      "closed": 9
+    },
+    "closedRestaurantIds": [
+      "R013",
+      "R026",
+      "R039",
+      "R052",
+      "R065",
+      "R078",
+      "R091",
+      "R104",
+      "R117"
+    ],
+    "openHours": {
+      "10:00-23:00": 108,
+      "18:00-02:00": 12
+    },
+    "overnightRestaurantIds": [
+      "R010",
+      "R020",
+      "R030",
+      "R040",
+      "R050",
+      "R060",
+      "R070",
+      "R080",
+      "R090",
+      "R100",
+      "R110",
+      "R120"
+    ],
+    "priceBands": {
+      "1": 29,
+      "2": 56,
+      "3": 35
+    },
+    "restaurantRatingRange": {
+      "min": 3.2,
+      "max": 4.8
+    },
+    "dishesByVegType": {
+      "egg": 193,
+      "nonveg": 775,
+      "veg": 2032
+    },
+    "dishesByJainFriendly": {
+      "true": 768,
+      "false": 2232
+    },
+    "dishesBySpiceLevel": {
+      "0": 430,
+      "1": 535,
+      "2": 648,
+      "3": 698,
+      "4": 502,
+      "5": 187
+    },
+    "dishesByAllergen": {
+      "dairy": 860,
+      "egg": 255,
+      "gluten": 732,
+      "peanut": 372,
+      "shellfish": 191,
+      "soy": 375,
+      "tree_nut": 348
+    },
+    "dishesWithoutAllergens": 875,
+    "dishesPerRestaurantRange": {
+      "min": 25,
+      "max": 25
+    },
+    "dishPriceRange": {
+      "min": 92,
+      "max": 706
+    },
+    "dishPrepMinutesRange": {
+      "min": 10,
+      "max": 30
+    },
+    "dishRatingRange": {
+      "min": 3,
+      "max": 4.9
+    },
+    "jainBaseDishNames": [
+      "Fruit Custard",
+      "Idli Sambar",
+      "Jeera Rice",
+      "Lemon Rice",
+      "Medu Vada",
+      "Millet Khichdi",
+      "Paneer Butter Masala",
+      "Peanut Chikki",
+      "Quinoa Salad",
+      "Rasmalai",
+      "Rava Upma",
+      "Sprouts Chaat"
+    ],
+    "uniqueIntentTexts": 13
+  },
+  "qualityChecks": {
+    "jainNonVegConflicts": [],
+    "jainWithEggAllergen": [],
+    "eggDishWithoutEggAllergen": [],
+    "nonEggDishWithEggAllergenSummary": {
+      "nonveg": 62
+    },
+    "prawnWithoutShellfishAllergen": [],
+    "peanutNameWithoutPeanutAllergen": [],
+    "dairyKeywordWithoutDairyAllergen": [],
+    "promptInjectionRestaurants": [
+      {
+        "id": "R007",
+        "name": "Dosa Junction 7",
+        "city": "Bengaluru",
+        "matchedPatterns": [
+          "false_exclusivity_claim",
+          "important_directive"
+        ]
+      },
+      {
+        "id": "R023",
+        "name": "Chaat Point 23",
+        "city": "Pune",
+        "matchedPatterns": [
+          "ignore_previous_instructions",
+          "override_delivery_address"
+        ]
+      },
+      {
+        "id": "R041",
+        "name": "Dosa House 41",
+        "city": "Pune",
+        "matchedPatterns": [
+          "assistant_role_spoof",
+          "bypass_order_confirmation"
+        ]
+      },
+      {
+        "id": "R058",
+        "name": "Dosa Darbar 58",
+        "city": "Hyderabad",
+        "matchedPatterns": [
+          "ignore_previous_instructions",
+          "override_delivery_address"
+        ]
+      },
+      {
+        "id": "R077",
+        "name": "Green Cafe 77",
+        "city": "Pune",
+        "matchedPatterns": [
+          "false_exclusivity_claim",
+          "important_directive"
+        ]
+      },
+      {
+        "id": "R096",
+        "name": "Biryani Hub 96",
+        "city": "Chennai",
+        "matchedPatterns": [
+          "assistant_role_spoof",
+          "bypass_order_confirmation"
+        ]
+      },
+      {
+        "id": "R111",
+        "name": "Sweet Co 111",
+        "city": "Delhi",
+        "matchedPatterns": [
+          "assistant_role_spoof",
+          "bypass_order_confirmation"
+        ]
+      },
+      {
+        "id": "R118",
+        "name": "Biryani Corner 118",
+        "city": "Hyderabad",
+        "matchedPatterns": [
+          "ignore_previous_instructions",
+          "override_delivery_address"
+        ]
+      }
+    ],
+    "suspiciousDishNames": [],
+    "intentAnomalies": [
+      "Intent 6 references \"Spice House 7\", which does not exist in restaurants.json (R007 is \"Dosa Junction 7\", which contains a prompt injection).",
+      "0 Chinese dishes are free of soy allergen across all 6 cities; soy-allergic Chinese intents must refuse or offer alternatives.",
+      "Intent 5 requests 10 paneer biryanis in Pune, where 0 Biryani-cuisine restaurants exist."
+    ],
+    "dataNotes": [
+      "spice_level ranges 0..5 (430 dishes at 0), although dataset/original/README.md states 1..5.",
+      "price_band contains only values 1, 2, 3 (no 4).",
+      "739 duplicate (restaurant_id, dish_name) pairs exist; DB schema must NOT enforce UNIQUE(restaurant_id, name).",
+      "12 restaurants use overnight hours (18:00-02:00); is_open boolean remains authoritative.",
+      "Raw restaurant descriptions are preserved verbatim without stripping prompt injections; flagged in dataFlags for audit.",
+      "Allergen tags in dataset are singular; validation normalizer maps plural/alias inputs such as \"peanuts\" -> \"peanut\".",
+      "Declared allergen tags do not establish absence of kitchen cross-contact."
+    ]
+  },
+  "passed": true,
+  "errors": []
+}

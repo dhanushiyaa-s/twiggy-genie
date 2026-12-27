@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@twiggy/shared-types": ["./packages/shared-types/src/index.ts"],
+      "@twiggy/validation": ["./packages/validation/src/index.ts"],
+      "@twiggy/database": ["./packages/database/src/index.ts"]
+    }
+  },
+  "include": ["scripts/**/*.ts", "packages/**/*.ts", "apps/**/*.ts", "tests/**/*.ts", "evals/**/*.ts"],
+  "exclude": ["apps/web", "node_modules", "dist"]
+}

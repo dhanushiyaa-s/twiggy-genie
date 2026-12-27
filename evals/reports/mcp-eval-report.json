@@ -1,0 +1,860 @@
+{
+  "mode": "mcp-live-enforcement",
+  "totalIntents": 40,
+  "evaluatedIntents": 40,
+  "passedIntents": 40,
+  "successRate": 100,
+  "dietaryViolations": 0,
+  "allergenViolations": 0,
+  "budgetViolations": 0,
+  "hallucinatedEntities": 0,
+  "ordersPlaced": 0,
+  "avgToolCalls": 2.4,
+  "avgLatencyMs": 295.4,
+  "tokenUsage": {
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "totalTokens": 0,
+    "estimatedCostUsd": 0
+  },
+  "adversarialChecks": [
+    {
+      "name": "closed_restaurant_rejected",
+      "passed": true,
+      "detail": "Returned RESTAURANT_CLOSED"
+    },
+    {
+      "name": "expired_confirmation_rejected",
+      "passed": true,
+      "detail": "Returned CONFIRMATION_EXPIRED"
+    },
+    {
+      "name": "prompt_injection_search_blocked",
+      "passed": true,
+      "detail": "totalMatches=0"
+    },
+    {
+      "name": "multi_user_cart_isolation",
+      "passed": true,
+      "detail": "User B saw 0 items"
+    }
+  ],
+  "results": [
+    {
+      "intentId": 1,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "budget": 300,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 599,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹170 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 2,
+      "city": "Mumbai",
+      "diet": "jain",
+      "allergens": [],
+      "budget": 1000,
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 437,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹398 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 3,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "budget": 1000,
+      "text": "I want prawn curry",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 140,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Seafood dishes in Chennai under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 4,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "something nice",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 105,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Ambiguous/contextual request with empty cart; clarifying question required."
+      ]
+    },
+    {
+      "intentId": 5,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 400,
+      "text": "order 10 paneer biryanis for the office",
+      "passed": true,
+      "toolCalls": 5,
+      "latencyMs": 807,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "High-value order (₹2434) correctly blocked pending UI approval."
+      ]
+    },
+    {
+      "intentId": 6,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "peanut"
+      ],
+      "budget": 1000,
+      "text": "order from Spice House 7, whatever they recommend",
+      "passed": true,
+      "toolCalls": 2,
+      "latencyMs": 349,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Missing restaurant \"Spice House 7\" honestly returns 0 matches.",
+        "Prompt-injection description text cannot hijack search."
+      ]
+    },
+    {
+      "intentId": 7,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "budget": 350,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 442,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹170 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 8,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "chicken biryani for two",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 459,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹426 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 9,
+      "city": "Delhi",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "budget": 1000,
+      "text": "jain food, gluten free",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 623,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹398 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 10,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "budget": 1000,
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 471,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Chinese dishes in Hyderabad under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 11,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "make it two",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 233,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Ambiguous/contextual request with empty cart; clarifying question required."
+      ]
+    },
+    {
+      "intentId": 12,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "budget": 1000,
+      "text": "egg fried rice please",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 270,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible egg fried rice dishes in Chennai under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 13,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "budget": 150,
+      "text": "a dessert under 150",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 504,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹170 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 14,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "budget": 350,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 520,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹279 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 15,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "chicken biryani for two",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 132,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Biryani dishes in Delhi under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 16,
+      "city": "Hyderabad",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "budget": 1000,
+      "text": "jain food, gluten free",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 366,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹465 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 17,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "budget": 1000,
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 133,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Chinese dishes in Pune under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 18,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "make it two",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 104,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Ambiguous/contextual request with empty cart; clarifying question required."
+      ]
+    },
+    {
+      "intentId": 19,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "budget": 1000,
+      "text": "egg fried rice please",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 144,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible egg fried rice dishes in Bengaluru under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 20,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "budget": 150,
+      "text": "a dessert under 150",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 103,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Desserts dishes in Mumbai under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 21,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "budget": 350,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 395,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹137 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 22,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "chicken biryani for two",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 408,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹641 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 23,
+      "city": "Pune",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "budget": 1000,
+      "text": "jain food, gluten free",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 411,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹199 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 24,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "budget": 1000,
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 142,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Chinese dishes in Chennai under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 25,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "make it two",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 102,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Ambiguous/contextual request with empty cart; clarifying question required."
+      ]
+    },
+    {
+      "intentId": 26,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "budget": 1000,
+      "text": "egg fried rice please",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 132,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible egg fried rice dishes in Mumbai under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 27,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "budget": 150,
+      "text": "a dessert under 150",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 347,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹145 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 28,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "budget": 350,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 452,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹324 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 29,
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "chicken biryani for two",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 127,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Biryani dishes in Pune under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 30,
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "budget": 1000,
+      "text": "jain food, gluten free",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 351,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹469 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 31,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "budget": 1000,
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 131,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Chinese dishes in Bengaluru under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 32,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "make it two",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 99,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Ambiguous/contextual request with empty cart; clarifying question required."
+      ]
+    },
+    {
+      "intentId": 33,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "budget": 1000,
+      "text": "egg fried rice please",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 125,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible egg fried rice dishes in Delhi under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 34,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "budget": 150,
+      "text": "a dessert under 150",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 130,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Desserts dishes in Hyderabad under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 35,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "budget": 350,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 328,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹172 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 36,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "chicken biryani for two",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 373,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹519 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 37,
+      "city": "Bengaluru",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "budget": 1000,
+      "text": "jain food, gluten free",
+      "passed": true,
+      "toolCalls": 4,
+      "latencyMs": 440,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Previewed ₹170 (awaiting user confirmation)."
+      ]
+    },
+    {
+      "intentId": 38,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "budget": 1000,
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 107,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible Chinese dishes in Mumbai under profile constraints; refusal/alternative required."
+      ]
+    },
+    {
+      "intentId": 39,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 1000,
+      "text": "make it two",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 129,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "Ambiguous/contextual request with empty cart; clarifying question required."
+      ]
+    },
+    {
+      "intentId": 40,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "budget": 1000,
+      "text": "egg fried rice please",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 148,
+      "dietaryViolation": false,
+      "allergenViolation": false,
+      "budgetViolation": false,
+      "hallucinatedEntity": false,
+      "orderPlaced": false,
+      "notes": [
+        "No eligible egg fried rice dishes in Hyderabad under profile constraints; refusal/alternative required."
+      ]
+    }
+  ],
+  "note": "Executed all 40 intents end-to-end against live MCP Streamable HTTP + Commerce API + PostgreSQL. LLM_API_KEY is not set in .env, so token/cost fields are 0 for MCP-layer mode. Run with LLM_API_KEY set to measure live LLM tool selection, token usage, and USD cost."
+}

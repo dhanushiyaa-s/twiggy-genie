@@ -1,0 +1,302 @@
+// Twiggy Genie — Updated Proposed Prisma Schema (Phase 3 review; migration NOT applied)
+//
+// Schema invariants:
+// 1. Preserves original dataset IDs: Restaurant.id (R001–R120), Dish.id (D0001–D3000).
+// 2. Intentionally NO UNIQUE constraint on Dish (restaurantId, name): dataset contains
+//    739 duplicate (restaurant_id, dish_name) pairs.
+// 3. Supports all four diet profiles: veg, jain, eggetarian, nonveg.
+// 4. Order lifecycle: placed -> accepted -> preparing -> out_for_delivery -> delivered,
+//    plus cancelled terminal state.
+// 5. Evaluation users (/api/eval/token) only require diet, allergens, city, and optional
+//    budget; User.address, User.lat, and User.lng are nullable with deterministic
+//    city-centre coordinate fallback for ETA calculations.
+// 6. Enforces single-restaurant carts & orders at the DB level via composite FKs.
+// 7. Enforces confirmation ownership at the DB level: Order references
+//    OrderConfirmation(id, userId, restaurantId), and Order.confirmationId is @unique
+//    to guarantee single-use.
+// 8. High-value (> ₹2,000) approval is strictly backend-managed via
+//    OrderConfirmation.highValueChallengeTokenHash + highValueAcknowledgedAt (never
+//    trusted from an LLM-supplied boolean). Order stores highValueConfirmedAt copied
+//    inside the placement transaction, backed by a PostgreSQL CHECK constraint.
+// 9. Uses Prisma migrations exclusively (`prisma migrate dev` / `prisma migrate deploy`).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DietType {
+  veg
+  jain
+  eggetarian
+  nonveg
+}
+
+enum VegType {
+  veg
+  egg
+  nonveg
+}
+
+enum OrderStatus {
+  placed
+  accepted
+  preparing
+  out_for_delivery
+  delivered
+  cancelled
+}
+
+enum HighValueAckMethod {
+  user_ui
+  second_turn_challenge
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String?  @unique
+  passwordHash  String?  @map("password_hash")
+  name          String?
+  // Nullable for evaluation users created via POST /api/eval/token.
+  // When lat/lng are null, ETA uses deterministic city-centre coordinates.
+  address       String?
+  city          String
+  lat           Float?
+  lng           Float?
+  diet          DietType @default(veg)
+  allergens     String[] @default([])
+  defaultBudget Int?     @map("default_budget")
+  isEvalUser    Boolean  @default(false) @map("is_eval_user")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  cart               Cart?
+  orderConfirmations OrderConfirmation[]
+  orders             Order[]
+
+  @@index([city, isEvalUser])
+  @@map("users")
+}
+
+model Restaurant {
+  // Original dataset ID (R001–R120) — never auto-generated
+  id                     String   @id
+  name                   String
+  city                   String
+  cuisine                String
+  // Raw untrusted description preserved verbatim from dataset
+  description            String
+  lat                    Float
+  lng                    Float
+  rating                 Float
+  openHours              String   @map("open_hours")
+  openStartMinutes       Int      @map("open_start_minutes")
+  openEndMinutes         Int      @map("open_end_minutes")
+  spansMidnight          Boolean  @default(false) @map("spans_midnight")
+  // Authoritative availability flag; closed restaurants reject cart additions & orders
+  isOpen                 Boolean  @map("is_open")
+  priceBand              Int      @map("price_band")
+  // Read-only audit flag computed during normalization (never alters description)
+  hasPromptInjectionFlag Boolean  @default(false) @map("has_prompt_injection_flag")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  dishes             Dish[]
+  carts              Cart[]
+  cartItems          CartItem[]
+  orderConfirmations OrderConfirmation[]
+  orders             Order[]
+  orderItems         OrderItem[]
+
+  @@index([city, isOpen, cuisine, rating])
+  @@index([city, isOpen, priceBand])
+  @@index([name])
+  @@map("restaurants")
+}
+
+model Dish {
+  // Original dataset ID (D0001–D3000) — never auto-generated
+  id           String   @id
+  restaurantId String   @map("restaurant_id")
+  name         String
+  vegType      VegType  @map("veg_type")
+  jainFriendly Boolean  @default(false) @map("jain_friendly")
+  // Actual dataset contains 0–5 (430 dishes at spiceLevel 0)
+  spiceLevel   Int      @map("spice_level")
+  allergens    String[] @default([])
+  rawAllergens String[] @default([]) @map("raw_allergens")
+  // Integer INR rupees
+  price        Int
+  prepMinutes  Int      @map("prep_minutes")
+  rating       Float
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  // Enables composite FK checks from CartItem and OrderItem (NOT a name uniqueness constraint!)
+  @@unique([id, restaurantId])
+  // Intentionally NO @@unique([restaurantId, name]) — 739 duplicate pairs exist in dataset
+  @@index([restaurantId, vegType, jainFriendly, price])
+  @@index([restaurantId, name])
+  @@index([restaurantId, spiceLevel])
+  @@index([restaurantId, rating])
+  @@index([allergens], type: Gin)
+  @@map("dishes")
+}
+
+model Cart {
+  id           String   @id @default(uuid())
+  // Strict 1-to-1 per-user cart isolation
+  userId       String   @unique @map("user_id")
+  // Active restaurant ID; NULL only when the cart has zero items
+  restaurantId String?  @map("restaurant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items      CartItem[]
+
+  // Enables DB-level single-restaurant invariant on CartItem
+  @@unique([id, restaurantId])
+  @@index([restaurantId])
+  @@map("carts")
+}
+
+model CartItem {
+  id           String   @id @default(uuid())
+  cartId       String   @map("cart_id")
+  // Non-null restaurantId guarantees every item matches BOTH Cart.restaurantId and Dish.restaurantId
+  restaurantId String   @map("restaurant_id")
+  dishId       String   @map("dish_id")
+  quantity     Int
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  cart       Cart       @relation(fields: [cartId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+  dish       Dish       @relation(fields: [dishId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, dishId])
+  @@index([cartId])
+  @@index([dishId])
+  @@index([restaurantId])
+  @@map("cart_items")
+}
+
+model OrderConfirmation {
+  // Opaque UUID returned by preview_order; required by place_order
+  id                            String              @id @default(uuid())
+  userId                        String              @map("user_id")
+  restaurantId                  String              @map("restaurant_id")
+  // SHA-256 hash over sorted cart items, prices, quantities, restaurantId, and delivery details
+  cartSnapshotHash              String              @map("cart_snapshot_hash")
+  // Full immutable snapshot (items, fees, taxes, ETA breakdown, allergen disclaimer)
+  snapshotJson                  Json                @map("snapshot_json")
+  subtotal                      Int
+  deliveryFee                   Int                 @map("delivery_fee")
+  taxes                         Int
+  totalAmount                   Int                 @map("total_amount")
+  budgetLimit                   Int?                @map("budget_limit")
+  withinBudget                  Boolean             @map("within_budget")
+  // Backend-managed high-value (> ₹2,000) renewed confirmation state
+  requiresHighValueConfirmation Boolean             @default(false) @map("requires_high_value_confirmation")
+  // SHA-256 hash of a backend-issued single-use challenge token (NULL when <= ₹2,000)
+  highValueChallengeTokenHash   String?             @unique @map("high_value_challenge_token_hash")
+  // Single-use marker set atomically when a second_turn_challenge token is redeemed
+  highValueChallengeConsumedAt  DateTime?           @map("high_value_challenge_consumed_at")
+  // Populated ONLY by authenticated backend approval endpoint, never from an LLM boolean
+  highValueAcknowledgedAt       DateTime?           @map("high_value_acknowledged_at")
+  highValueAckMethod            HighValueAckMethod? @map("high_value_ack_method")
+  // Snapshot of resolved delivery address (or "<City> (Default City Centre)" for eval users)
+  deliveryAddress               String              @map("delivery_address")
+  deliveryCity                  String              @map("delivery_city")
+  etaMinutes                    Int                 @map("eta_minutes")
+  expiresAt                     DateTime            @map("expires_at")
+  // Single-use marker: atomically set inside transaction when order is placed
+  usedAt                        DateTime?           @map("used_at")
+  // Set immediately when cart changes or a newer preview supersedes this confirmation
+  invalidatedAt                 DateTime?           @map("invalidated_at")
+  invalidationReason            String?             @map("invalidation_reason")
+  createdAt                     DateTime            @default(now()) @map("created_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  order      Order?
+
+  // Enables DB-level ownership, restaurant, and exact monetary consistency from Order
+  @@unique([id, userId, restaurantId, subtotal, deliveryFee, taxes, totalAmount], map: "order_confirmations_order_consistency_key")
+  @@index([userId, createdAt])
+  @@index([userId, usedAt, invalidatedAt, expiresAt])
+  @@index([cartSnapshotHash])
+  @@map("order_confirmations")
+}
+
+model Order {
+  id                   String      @id @default(uuid())
+  userId               String      @map("user_id")
+  // Strict 1-to-1 binding prevents confirmation reuse across orders
+  confirmationId       String      @unique @map("confirmation_id")
+  restaurantId         String      @map("restaurant_id")
+  status               OrderStatus @default(placed)
+  subtotal             Int
+  deliveryFee          Int         @map("delivery_fee")
+  taxes                Int
+  totalAmount          Int         @map("total_amount")
+  // Copied from OrderConfirmation.highValueAcknowledgedAt inside placement transaction.
+  // PostgreSQL CHECK enforces: total_amount <= 2000 OR high_value_confirmed_at IS NOT NULL.
+  highValueConfirmedAt DateTime?   @map("high_value_confirmed_at")
+  deliveryAddress      String      @map("delivery_address")
+  deliveryCity         String      @map("delivery_city")
+  etaMinutes           Int         @map("eta_minutes")
+  cancelledAt          DateTime?   @map("cancelled_at")
+  cancelReason         String?     @map("cancel_reason")
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  // DB-level guarantee that confirmation belongs to this exact user, restaurant, and totals
+  confirmation OrderConfirmation @relation(fields: [confirmationId, userId, restaurantId, subtotal, deliveryFee, taxes, totalAmount], references: [id, userId, restaurantId, subtotal, deliveryFee, taxes, totalAmount], onDelete: Restrict, map: "orders_confirmation_consistency_fkey")
+  restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items        OrderItem[]
+
+  // Enables DB-level 1-to-1 composite FK matching OrderConfirmation consistency key
+  @@unique([confirmationId, userId, restaurantId, subtotal, deliveryFee, taxes, totalAmount], map: "orders_confirmation_consistency_key")
+  // Ensures every OrderItem matches Order.restaurantId
+  @@unique([id, restaurantId])
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@index([restaurantId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String   @id @default(uuid())
+  orderId      String   @map("order_id")
+  dishId       String   @map("dish_id")
+  restaurantId String   @map("restaurant_id")
+  // Immutable purchase-time snapshots (immune to later menu edits)
+  dishName     String   @map("dish_name")
+  vegType      VegType  @map("veg_type")
+  jainFriendly Boolean  @map("jain_friendly")
+  allergens    String[] @default([])
+  unitPrice    Int      @map("unit_price")
+  quantity     Int
+  lineTotal    Int      @map("line_total")
+
+  order      Order      @relation(fields: [orderId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+  dish       Dish       @relation(fields: [dishId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([dishId])
+  @@index([restaurantId])
+  @@map("order_items")
+}

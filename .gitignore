@@ -1,0 +1,26 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+coverage/
+.DS_Store
+
+# Logs, test artifacts, and temporary files
+*.log
+npm-debug.log*
+playwright-report/
+test-results/
+tmp/
+.vite/
+
+# PostgreSQL local data, dumps, and credential files
+pgdata/
+postgres-data/
+*.dump
+*.sql.bak
+*.pgpass
+.pgpass
+*.pem
+*.key

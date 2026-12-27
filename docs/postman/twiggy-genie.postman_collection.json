@@ -1,0 +1,251 @@
+{
+  "info": {
+    "name": "Twiggy Genie API",
+    "description": "Complete Commerce API, MCP initialize, and Genie Agent endpoints. Configure variables without committing real tokens.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "commerceUrl", "value": "http://localhost:4000" },
+    { "key": "mcpUrl", "value": "http://localhost:4100/mcp" },
+    { "key": "agentUrl", "value": "http://localhost:4200" },
+    { "key": "token", "value": "" },
+    { "key": "confirmationId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "cartItemId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "Commerce API Health", "request": { "method": "GET", "url": "{{commerceUrl}}/health" } },
+        { "name": "Agent Health", "request": { "method": "GET", "url": "{{agentUrl}}/health" } }
+      ]
+    },
+    {
+      "name": "Auth & Profiles",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{commerceUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"StrongPassword123!\",\n  \"name\": \"Test User\",\n  \"address\": \"100 MG Road\",\n  \"city\": \"Bengaluru\",\n  \"diet\": \"veg\",\n  \"allergens\": [\"peanuts\"],\n  \"defaultBudget\": 500\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{commerceUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"StrongPassword123!\"\n}" }
+          }
+        },
+        {
+          "name": "Eval Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{commerceUrl}}/api/eval/token",
+            "body": { "mode": "raw", "raw": "{\n  \"diet\": \"veg\",\n  \"allergens\": [\"peanuts\"],\n  \"city\": \"Bengaluru\",\n  \"budget\": 500\n}" }
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/profile"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{commerceUrl}}/api/profile",
+            "body": { "mode": "raw", "raw": "{\n  \"diet\": \"jain\",\n  \"defaultBudget\": 600\n}" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restaurants & Menus",
+      "item": [
+        {
+          "name": "Search Restaurants",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/restaurants?city=Bengaluru&onlyOpen=true"
+          }
+        },
+        {
+          "name": "Get Restaurant Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/restaurants/R001"
+          }
+        },
+        {
+          "name": "Get Menu",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/restaurants/R001/menu?maxPrice=400"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cart & Orders",
+      "item": [
+        {
+          "name": "View Cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/cart"
+          }
+        },
+        {
+          "name": "Add Cart Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{commerceUrl}}/api/cart/items",
+            "body": { "mode": "raw", "raw": "{\n  \"dishId\": \"D0001\",\n  \"quantity\": 2\n}" }
+          }
+        },
+        {
+          "name": "Update Cart Item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{commerceUrl}}/api/cart/items/{{cartItemId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 3\n}" }
+          }
+        },
+        {
+          "name": "Remove Cart Item",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/cart/items/{{cartItemId}}"
+          }
+        },
+        {
+          "name": "Clear Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/cart"
+          }
+        },
+        {
+          "name": "Preview Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/orders/preview"
+          }
+        },
+        {
+          "name": "Acknowledge High-Value Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{commerceUrl}}/api/confirmations/{{confirmationId}}/acknowledge-high-value",
+            "body": { "mode": "raw", "raw": "{\n  \"method\": \"user_ui\"\n}" }
+          }
+        },
+        {
+          "name": "Place Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{commerceUrl}}/api/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"confirmationId\": \"{{confirmationId}}\"\n}" }
+          }
+        },
+        {
+          "name": "List Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Track Order",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{commerceUrl}}/api/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{commerceUrl}}/api/orders/{{orderId}}/cancel",
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Changed plans\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "MCP Server",
+      "item": [
+        {
+          "name": "MCP Initialize",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "url": "{{mcpUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": {},\n    \"clientInfo\": { \"name\": \"postman\", \"version\": \"1.0.0\" }\n  }\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
