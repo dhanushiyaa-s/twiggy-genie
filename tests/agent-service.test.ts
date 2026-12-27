@@ -403,4 +403,126 @@ describe('Genie AI Agent Service (Vercel AI SDK + live MCP + live PostgreSQL)', 
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it('authenticates register -> login -> profile -> agent chat end-to-end and propagates exact 401 reasons', async () => {
+    const email = `jwt-int-${randomBytes(4).toString('hex')}@twiggy.test`;
+    const password = 'StrongPassword!123';
+
+    const regRes = await fetch(`${commerceUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        password,
+        name: 'JWT Test User',
+        address: 'MG Road, Bengaluru',
+        city: 'Bengaluru',
+        diet: 'veg',
+        allergens: ['peanut'],
+        defaultBudget: 500,
+      }),
+    });
+    expect(regRes.status).toBe(201);
+    const regBody = (await regRes.json()) as { token: string; user: { id: string } };
+    createdUserIds.push(regBody.user.id);
+
+    const loginRes = await fetch(`${commerceUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    expect(loginRes.status).toBe(200);
+    const { token } = (await loginRes.json()) as { token: string };
+    expect(token.split('.')).toHaveLength(3);
+
+    const claims = JSON.parse(
+      Buffer.from(token.split('.')[1], 'base64url').toString('utf8'),
+    ) as { sub: string; iss: string; typ: string; exp: number; iat: number; jti: string };
+    expect(claims.sub).toBe(regBody.user.id);
+    expect(claims.iss).toBe('twiggy-agent-test');
+    expect(claims.typ).toBe('access');
+    expect(claims.exp).toBeGreaterThan(claims.iat);
+    expect(claims.jti).toBeTruthy();
+
+    const profRes = await fetch(`${commerceUrl}/api/profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(profRes.status).toBe(200);
+    const profBody = (await profRes.json()) as { user: { id: string; email: string } };
+    expect(profBody.user.id).toBe(regBody.user.id);
+
+    const okModel = new MockLanguageModelV3({
+      doStream: async () => ({
+        stream: simulateReadableStream({
+          chunks: [
+            { type: 'text-start' as const, id: 'txt-auth' },
+            { type: 'text-delta' as const, id: 'txt-auth', delta: 'Authenticated ok.' },
+            { type: 'text-end' as const, id: 'txt-auth' },
+            {
+              type: 'finish' as const,
+              finishReason: { unified: 'stop' as const, raw: 'stop' },
+              usage: {
+                inputTokens: { total: 5, noCache: 5, cacheRead: 0, cacheWrite: 0 },
+                outputTokens: { total: 3, text: 3, reasoning: 0 },
+              },
+            },
+          ],
+        }),
+      }),
+    });
+
+    const app = createAgentApp({
+      config: {
+        port: 0,
+        commerceApiUrl: commerceUrl,
+        mcpServerUrl: mcpUrl,
+        llmProvider: 'google',
+        llmModel: 'gemini-3.8-flash',
+        llmApiKey: 'test-only',
+        corsOrigin: true,
+        maxSteps: 4,
+      },
+      modelOverride: { model: okModel, provider: 'test-mock', modelId: 'gemini-3.8-flash' },
+    });
+
+    const { server, url } = await listen(app);
+    try {
+      // Valid login token succeeds against Agent chat authentication.
+      const chatOk = await fetch(`${url}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+      });
+      expect(chatOk.status).toBe(200);
+      expect(await chatOk.text()).toContain('Authenticated ok.');
+
+      // Tampered/wrong-secret token is rejected with exact upstream code INVALID_TOKEN.
+      const tampered = `${token.slice(0, -4)}xxxx`;
+      const chatBad = await fetch(`${url}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tampered}` },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+      });
+      expect(chatBad.status).toBe(401);
+      const badBody = (await chatBad.json()) as { error: { code: string; message: string } };
+      expect(badBody.error.code).toBe('INVALID_TOKEN');
+
+      // Revoked token after logout is rejected with exact upstream code TOKEN_REVOKED.
+      const logoutRes = await fetch(`${commerceUrl}/api/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(logoutRes.status).toBe(200);
+      const chatRevoked = await fetch(`${url}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+      });
+      expect(chatRevoked.status).toBe(401);
+      const revokedBody = (await chatRevoked.json()) as { error: { code: string } };
+      expect(revokedBody.error.code).toBe('TOKEN_REVOKED');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });

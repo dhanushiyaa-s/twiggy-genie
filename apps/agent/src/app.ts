@@ -38,22 +38,42 @@ function extractBearerToken(headerValue: string | undefined): string | null {
 async function fetchAuthenticatedUser(
   commerceApiUrl: string,
   token: string,
-): Promise<{ ok: true; user: UserProfile } | { ok: false; status: number; message: string }> {
+): Promise<
+  { ok: true; user: UserProfile } | { ok: false; status: number; code: string; message: string }
+> {
   try {
     const res = await fetch(`${commerceApiUrl}/api/profile`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     });
     if (!res.ok) {
+      let upstreamCode: string | undefined;
+      let upstreamMessage: string | undefined;
+      try {
+        const body = (await res.json()) as { error?: { code?: unknown; message?: unknown } };
+        if (typeof body?.error?.code === 'string') upstreamCode = body.error.code;
+        if (typeof body?.error?.message === 'string') upstreamMessage = body.error.message;
+      } catch {
+        // Upstream returned non-JSON body (e.g. edge/proxy error).
+      }
+      const status = res.status;
       return {
         ok: false,
-        status: res.status,
-        message: res.status === 401 ? 'Invalid or expired bearer token.' : 'Failed to verify user profile.',
+        status,
+        code: upstreamCode ?? (status === 401 ? 'UNAUTHORIZED' : 'UPSTREAM_ERROR'),
+        message:
+          upstreamMessage ??
+          (status === 401 ? 'Invalid or expired bearer token.' : 'Failed to verify user profile.'),
       };
     }
     const body = (await res.json()) as { user: UserProfile };
     return { ok: true, user: body.user };
   } catch {
-    return { ok: false, status: 502, message: 'Unable to reach Commerce API.' };
+    return {
+      ok: false,
+      status: 502,
+      code: 'UPSTREAM_ERROR',
+      message: 'Unable to reach Commerce API.',
+    };
   }
 }
 
@@ -109,7 +129,7 @@ export function createAgentApp(options: CreateAgentAppOptions = {}): Express {
     const auth = await fetchAuthenticatedUser(config.commerceApiUrl, token);
     if (!auth.ok) {
       res.status(auth.status).json({
-        error: { code: auth.status === 401 ? 'UNAUTHORIZED' : 'UPSTREAM_ERROR', message: auth.message },
+        error: { code: auth.code, message: auth.message },
       });
       return;
     }
