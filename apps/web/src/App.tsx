@@ -124,9 +124,17 @@ export function App() {
         setCart(cartRes.cart);
         setOrders(ordRes.orders);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!active) return;
-        clearSession();
+        if (err instanceof ApiClientError && err.status === 401) {
+          clearSession();
+          showToast('error', 'Your session expired. Please sign in again.');
+        } else {
+          showToast(
+            'error',
+            err instanceof Error ? err.message : 'Unable to reach server. Please retry.',
+          );
+        }
       })
       .finally(() => {
         if (active) setBooting(false);
