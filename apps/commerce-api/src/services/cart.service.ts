@@ -37,6 +37,11 @@ export interface CartView {
   allergenNotice: string;
 }
 
+export const INTERACTIVE_TX_OPTIONS = {
+  maxWait: 10_000,
+  timeout: 20_000,
+} as const;
+
 type TxClient = Prisma.TransactionClient;
 
 /**
@@ -446,7 +451,7 @@ export async function addCartItem(
     await invalidateActiveConfirmations(tx, userId);
 
     return buildCartView(tx, userId);
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
 export async function updateCartItemQuantity(
@@ -492,7 +497,7 @@ export async function updateCartItemQuantity(
     await invalidateActiveConfirmations(tx, userId);
 
     return buildCartView(tx, userId);
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
 export async function removeCartItem(
@@ -532,7 +537,7 @@ export async function removeCartItem(
     await invalidateActiveConfirmations(tx, userId);
 
     return buildCartView(tx, userId);
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
 export async function clearCart(prisma: PrismaClient, userId: string): Promise<CartView> {
@@ -554,5 +559,5 @@ export async function clearCart(prisma: PrismaClient, userId: string): Promise<C
     }
 
     return buildCartView(tx, userId);
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }

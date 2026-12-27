@@ -15,6 +15,7 @@ import {
 } from '@twiggy/validation';
 import { AppError } from '../errors.js';
 import {
+  INTERACTIVE_TX_OPTIONS,
   assertDishSafety,
   lockDishForShare,
   lockOrCreateUserCart,
@@ -364,7 +365,7 @@ export async function previewOrder(
       expiresAt: expiresAt.toISOString(),
       allergenNotice: ALLERGEN_CROSS_CONTACT_NOTICE,
     };
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
 export async function acknowledgeHighValueConfirmation(
@@ -499,7 +500,7 @@ export async function acknowledgeHighValueConfirmation(
       highValueAckMethod: updated.highValueAckMethod,
       expiresAt: updated.expiresAt.toISOString(),
     };
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
 export async function placeOrder(
@@ -690,7 +691,7 @@ export async function placeOrder(
     });
 
     return serializeOrder(order);
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }
 
 export async function listOrders(prisma: PrismaClient, userId: string) {
@@ -761,5 +762,5 @@ export async function cancelOrder(
       },
     });
     return serializeOrder(cancelled);
-  });
+  }, INTERACTIVE_TX_OPTIONS);
 }

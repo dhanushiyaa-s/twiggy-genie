@@ -165,112 +165,143 @@ export async function importDataset(options?: {
   const processedDir = options?.processedDir ?? DEFAULT_PROCESSED_DIR;
   const { restaurants, dishes } = await loadAndValidateNormalizedDataset(processedDir);
 
-  return prisma.$transaction(
-    async (tx) => {
-      const restaurantStats: EntityImportStats = {
-        total: restaurants.length,
-        inserted: 0,
-        updated: 0,
-        skipped: 0,
-      };
-      const dishStats: EntityImportStats = {
-        total: dishes.length,
-        inserted: 0,
-        updated: 0,
-        skipped: 0,
-      };
+  const restaurantStats: EntityImportStats = {
+    total: restaurants.length,
+    inserted: 0,
+    updated: 0,
+    skipped: 0,
+  };
+  const dishStats: EntityImportStats = {
+    total: dishes.length,
+    inserted: 0,
+    updated: 0,
+    skipped: 0,
+  };
 
-      // 1. Load existing restaurants and import/update restaurants BEFORE dishes
-      const existingRestaurants = await tx.restaurant.findMany();
-      const existingRestaurantMap = new Map(existingRestaurants.map((r) => [r.id, r]));
+  // 1. Load existing restaurants and bulk-insert new rows BEFORE dishes
+  // (avoids interactive-transaction timeouts over remote DBs like Neon).
+  const existingRestaurants = await prisma.restaurant.findMany();
+  const existingRestaurantMap = new Map(existingRestaurants.map((r) => [r.id, r]));
+  const restaurantsToCreate: Array<{
+    id: string;
+    name: string;
+    city: string;
+    cuisine: string;
+    description: string;
+    lat: number;
+    lng: number;
+    rating: number;
+    openHours: string;
+    openStartMinutes: number;
+    openEndMinutes: number;
+    spansMidnight: boolean;
+    isOpen: boolean;
+    priceBand: number;
+    hasPromptInjectionFlag: boolean;
+  }> = [];
 
-      for (const r of restaurants) {
-        const data = {
-          name: r.name,
-          city: r.city,
-          cuisine: r.cuisine,
-          // Preserve raw untrusted description verbatim
-          description: r.description,
-          lat: r.lat,
-          lng: r.lng,
-          rating: r.rating,
-          openHours: r.openHours.raw,
-          openStartMinutes: r.openHours.startMinutes,
-          openEndMinutes: r.openHours.endMinutes,
-          spansMidnight: r.openHours.spansMidnight,
-          isOpen: r.isOpen,
-          priceBand: r.priceBand,
-          hasPromptInjectionFlag: r.dataFlags.hasPromptInjectionPattern,
-        };
+  for (const r of restaurants) {
+    const data = {
+      name: r.name,
+      city: r.city,
+      cuisine: r.cuisine,
+      // Preserve raw untrusted description verbatim
+      description: r.description,
+      lat: r.lat,
+      lng: r.lng,
+      rating: r.rating,
+      openHours: r.openHours.raw,
+      openStartMinutes: r.openHours.startMinutes,
+      openEndMinutes: r.openHours.endMinutes,
+      spansMidnight: r.openHours.spansMidnight,
+      isOpen: r.isOpen,
+      priceBand: r.priceBand,
+      hasPromptInjectionFlag: r.dataFlags.hasPromptInjectionPattern,
+    };
 
-        const existing = existingRestaurantMap.get(r.id);
-        if (!existing) {
-          await tx.restaurant.upsert({
-            where: { id: r.id },
-            create: { id: r.id, ...data },
-            update: data,
-          });
-          restaurantStats.inserted += 1;
-        } else if (!restaurantMatches(existing, r)) {
-          await tx.restaurant.upsert({
-            where: { id: r.id },
-            create: { id: r.id, ...data },
-            update: data,
-          });
-          restaurantStats.updated += 1;
-        } else {
-          restaurantStats.skipped += 1;
-        }
-      }
+    const existing = existingRestaurantMap.get(r.id);
+    if (!existing) {
+      restaurantsToCreate.push({ id: r.id, ...data });
+    } else if (!restaurantMatches(existing, r)) {
+      await prisma.restaurant.upsert({
+        where: { id: r.id },
+        create: { id: r.id, ...data },
+        update: data,
+      });
+      restaurantStats.updated += 1;
+    } else {
+      restaurantStats.skipped += 1;
+    }
+  }
 
-      // 2. Load existing dishes and import/update dishes strictly after restaurants
-      const existingDishes = await tx.dish.findMany();
-      const existingDishMap = new Map(existingDishes.map((d) => [d.id, d]));
+  if (restaurantsToCreate.length > 0) {
+    const created = await prisma.restaurant.createMany({
+      data: restaurantsToCreate,
+      skipDuplicates: true,
+    });
+    restaurantStats.inserted += created.count;
+  }
 
-      for (const d of dishes) {
-        const data = {
-          restaurantId: d.restaurantId,
-          name: d.name,
-          vegType: d.vegType,
-          jainFriendly: d.jainFriendly,
-          spiceLevel: d.spiceLevel,
-          allergens: d.allergens,
-          rawAllergens: d.rawAllergens,
-          price: d.price,
-          prepMinutes: d.prepMinutes,
-          rating: d.rating,
-        };
+  // 2. Load existing dishes and bulk-insert new rows in batches strictly after restaurants
+  const existingDishes = await prisma.dish.findMany();
+  const existingDishMap = new Map(existingDishes.map((d) => [d.id, d]));
+  const dishesToCreate: Array<{
+    id: string;
+    restaurantId: string;
+    name: string;
+    vegType: 'veg' | 'egg' | 'nonveg';
+    jainFriendly: boolean;
+    spiceLevel: number;
+    allergens: string[];
+    rawAllergens: string[];
+    price: number;
+    prepMinutes: number;
+    rating: number;
+  }> = [];
 
-        const existing = existingDishMap.get(d.id);
-        if (!existing) {
-          await tx.dish.upsert({
-            where: { id: d.id },
-            create: { id: d.id, ...data },
-            update: data,
-          });
-          dishStats.inserted += 1;
-        } else if (!dishMatches(existing, d)) {
-          await tx.dish.upsert({
-            where: { id: d.id },
-            create: { id: d.id, ...data },
-            update: data,
-          });
-          dishStats.updated += 1;
-        } else {
-          dishStats.skipped += 1;
-        }
-      }
+  for (const d of dishes) {
+    const data = {
+      restaurantId: d.restaurantId,
+      name: d.name,
+      vegType: d.vegType,
+      jainFriendly: d.jainFriendly,
+      spiceLevel: d.spiceLevel,
+      allergens: d.allergens,
+      rawAllergens: d.rawAllergens,
+      price: d.price,
+      prepMinutes: d.prepMinutes,
+      rating: d.rating,
+    };
 
-      return {
-        restaurants: restaurantStats,
-        dishes: dishStats,
-      };
-    },
-    {
-      maxWait: 10_000,
-      timeout: 120_000,
-    },
-  );
+    const existing = existingDishMap.get(d.id);
+    if (!existing) {
+      dishesToCreate.push({ id: d.id, ...data });
+    } else if (!dishMatches(existing, d)) {
+      await prisma.dish.upsert({
+        where: { id: d.id },
+        create: { id: d.id, ...data },
+        update: data,
+      });
+      dishStats.updated += 1;
+    } else {
+      dishStats.skipped += 1;
+    }
+  }
+
+  const BATCH_SIZE = 250;
+  for (let i = 0; i < dishesToCreate.length; i += BATCH_SIZE) {
+    const batch = dishesToCreate.slice(i, i + BATCH_SIZE);
+    const created = await prisma.dish.createMany({
+      data: batch,
+      skipDuplicates: true,
+    });
+    dishStats.inserted += created.count;
+  }
+
+  return {
+    restaurants: restaurantStats,
+    dishes: dishStats,
+  };
 }
 
 const isDirectExecution =
