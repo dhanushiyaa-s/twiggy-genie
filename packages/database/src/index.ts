@@ -28,13 +28,11 @@ function createPrismaClient(): PrismaClient {
 
 /**
  * Singleton PrismaClient instance reused across hot reloads in development
- * and shared across imports within a single Node.js process.
+ * and across warm serverless invocations (e.g., Vercel + Neon PostgreSQL).
  */
 export const prisma: PrismaClient = globalForPrisma.__twiggyPrisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.__twiggyPrisma = prisma;
-}
+globalForPrisma.__twiggyPrisma = prisma;
 
 export async function disconnectDatabase(): Promise<void> {
   await prisma.$disconnect();

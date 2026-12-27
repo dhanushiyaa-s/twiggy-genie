@@ -8,6 +8,7 @@ import { InMemoryTokenRevocationStore } from '../apps/commerce-api/src/security/
 import {
   OrderLifecycleSimulator,
   advanceOrderStatus,
+  advanceOrderToElapsedStep,
 } from '../apps/commerce-api/src/services/order-simulator.js';
 import { disconnectDatabase, prisma } from '../packages/database/src/index.js';
 
@@ -177,5 +178,39 @@ describe('OrderLifecycleSimulator (live PostgreSQL, deterministic)', () => {
 
     const dbOrder = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
     expect(dbOrder.status).toBe('accepted');
+  });
+
+  it('advances orders lazily by elapsed time for serverless deployments without skipping or moving cancelled orders', async () => {
+    const { orderId } = await createEvalUserAndPlaceOrder();
+    const baseTime = (await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).updatedAt;
+
+    // 2.2 intervals elapsed -> placed -> accepted -> preparing
+    const twoSteps = await advanceOrderToElapsedStep(
+      prisma,
+      orderId,
+      30_000,
+      new Date(baseTime.getTime() + 66_000),
+    );
+    expect(twoSteps.map((t) => `${t.previousStatus}->${t.newStatus}`)).toEqual([
+      'placed->accepted',
+      'accepted->preparing',
+    ]);
+
+    const mid = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(mid.status).toBe('preparing');
+
+    // Long elapsed time -> finishes out_for_delivery -> delivered and stops
+    const rest = await advanceOrderToElapsedStep(
+      prisma,
+      orderId,
+      30_000,
+      new Date(baseTime.getTime() + 600_000),
+    );
+    expect(rest.map((t) => `${t.previousStatus}->${t.newStatus}`)).toEqual([
+      'preparing->out_for_delivery',
+      'out_for_delivery->delivered',
+    ]);
+    const finalOrder = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(finalOrder.status).toBe('delivered');
   });
 });

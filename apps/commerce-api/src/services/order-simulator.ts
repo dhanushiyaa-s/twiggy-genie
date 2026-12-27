@@ -77,6 +77,43 @@ export async function advanceOrderStatus(
 }
 
 /**
+ * Serverless-compatible lazy progression for a single order.
+ * Advances at most one forward lifecycle step per elapsed `stepMs` since `updated_at`,
+ * using atomic conditional UPDATEs so concurrent requests cannot double-transition
+ * or move past terminal states (`delivered`, `cancelled`).
+ */
+export async function advanceOrderToElapsedStep(
+  prisma: PrismaClient,
+  orderId: string,
+  stepMs: number,
+  now: Date = new Date(),
+): Promise<OrderTransitionResult[]> {
+  if (!Number.isFinite(stepMs) || stepMs <= 0) return [];
+  const transitions: OrderTransitionResult[] = [];
+
+  for (let i = 0; i < SIMULATOR_ELIGIBLE_STATUSES.length; i += 1) {
+    const current = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, updatedAt: true },
+    });
+    if (!current) break;
+
+    const status = current.status as OrderStatus;
+    if (!NEXT_ORDER_STATUS[status]) break;
+
+    const elapsedMs = now.getTime() - current.updatedAt.getTime();
+    if (elapsedMs < stepMs) break;
+
+    const stepTimestamp = new Date(current.updatedAt.getTime() + stepMs);
+    const result = await advanceOrderStatus(prisma, orderId, status, stepTimestamp);
+    if (!result) break;
+    transitions.push(result);
+  }
+
+  return transitions;
+}
+
+/**
  * Advances all eligible orders whose `updated_at` is at least `stepMs` older than `now`.
  * Safe for repeated/concurrent ticks: each row is updated conditionally on its observed status.
  */

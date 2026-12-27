@@ -16,6 +16,6 @@
       "@twiggy/database": ["./packages/database/src/index.ts"]
     }
   },
-  "include": ["scripts/**/*.ts", "packages/**/*.ts", "apps/**/*.ts", "tests/**/*.ts", "evals/**/*.ts"],
+  "include": ["api/**/*.ts", "scripts/**/*.ts", "packages/**/*.ts", "apps/**/*.ts", "tests/**/*.ts", "evals/**/*.ts"],
   "exclude": ["apps/web", "node_modules", "dist"]
 }

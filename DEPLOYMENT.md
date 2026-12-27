@@ -1,47 +1,67 @@
-# Deployment Guide — Twiggy Genie
+# Deployment Guide — Twiggy Genie (Vercel + Neon PostgreSQL)
 
-> **Current Status:** Verified **locally** via Docker Compose on Windows 11 Docker Desktop. Twiggy Genie is **not** currently deployed to a public cloud environment and is **not** marked production-ready until the items below are addressed.
+Twiggy Genie is configured to deploy as a **single Vercel project** backed by **Neon PostgreSQL**, while preserving local Docker Compose support (`docker-compose.yml`).
 
-## Five-Service Architecture
+> **Note:** Railway deployment has been retired. The live deployment is not assumed complete until you provision Neon, set Vercel environment variables, run migrations/seeding, and verify the deployed URL.
 
-| Service | Port | Role |
-|---|---:|---|
-| `postgres` | `5432` | PostgreSQL 16 database with persistent volume `twiggy_genie_postgres_data` |
-| `commerce-api` | `4000` | Express API + Prisma + `OrderLifecycleSimulator` (runs `migrate deploy` and idempotent `seed.ts` on startup) |
-| `mcp-server` | `4100` | Streamable HTTP MCP server (`/mcp`) exposing the 8 core tools |
-| `agent` | `4200` | Vercel AI SDK streaming agent connecting to `mcp-server` (`LLM_PROVIDER=google`, `LLM_MODEL=gemini-3.5-flash-lite`) |
-| `web` | `5173` → `80` | React + Vite production bundle served by Nginx, proxying `/commerce/` and `/agent/` (`proxy_buffering off`) |
+## Same-Origin Route Topology (Single Vercel Project)
 
-## Required Production Environment Variables
+| Route | Destination | Purpose |
+|---|---|---|
+| `/` (and SPA routes) | `apps/web/dist` | React + Vite + Tailwind CSS frontend (`VITE_*` defaults to `/commerce` & `/agent`) |
+| `/commerce/*` | `api/commerce.ts` | Commerce API (Express + Prisma) — strips `/commerce` prefix |
+| `/api/eval/*`, `/api/auth/*`, `/api/profile`, `/api/restaurants*`, `/api/cart*`, `/api/orders*`, `/api/confirmations/*` | `api/commerce.ts` | Direct Commerce API routes (incl. `POST /api/eval/token`) |
+| `/agent/*` | `api/agent.ts` | Streaming Genie Agent (Vercel AI SDK v6, NDJSON) |
+| `/mcp` | `api/mcp.ts` | Stateless Streamable HTTP MCP server exposing all 8 core tools |
+| `/api/cron/orders` | `api/cron/orders.ts` | Optional Vercel Cron endpoint advancing eligible orders |
 
-Configure all secrets exclusively through your hosting platform's secret manager. Never commit `.env` or real credentials.
+## Vercel Project Settings
 
-| Variable | Notes |
+| Setting | Value |
 |---|---|
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Strong unique credentials for PostgreSQL |
-| `DATABASE_URL` | Must match the PostgreSQL credentials and host |
-| `JWT_SECRET` | Cryptographically random 48+ byte secret (the Commerce API refuses `.env.example` placeholders when `NODE_ENV=production`) |
-| `CORS_ORIGIN` | Restrict to the exact HTTPS frontend origin (do not leave wildcard/open) |
-| `COMMERCE_API_URL` | Internal URL to `commerce-api` (e.g. `http://commerce-api:4000`) |
-| `MCP_SERVER_URL` | Internal URL to `mcp-server` (e.g. `http://mcp-server:4100/mcp`) |
-| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | Provider key injected via hosting secrets |
-| `CONFIRMATION_TTL_MINUTES` | Order confirmation expiration window (default `10`) |
-| `AGENT_REQUEST_TIMEOUT_MS` | Per-request LLM timeout (default `240000` in Compose) |
-| `ORDER_SIMULATOR_ENABLED`, `ORDER_SIMULATOR_INTERVAL_MS`, `ORDER_SIMULATOR_STEP_MS` | Background order-status progression controls |
+| **Root Directory** | `.` (repository root) |
+| **Framework Preset** | `Other` |
+| **Install Command** | `npm ci` |
+| **Build Command** | `npm run build:vercel` (`prisma generate` + `build:web`) |
+| **Output Directory** | `apps/web/dist` |
 
-## HTTPS & CORS
+*(These are also encoded in `vercel.json`.)*
 
-- Terminate TLS (HTTPS) in front of `web`, `commerce-api`, `mcp-server`, and `agent` using a reverse proxy or managed load balancer.
-- HTTPS is also required in production browsers for Web Speech API (`SpeechRecognition`) microphone access.
-- Set `CORS_ORIGIN` to the exact production frontend origin (e.g. `https://app.example.com`).
+## Required Vercel Environment Variables
 
-## Single-Instance State Limitation
+Set these in **Vercel → Project Settings → Environment Variables** (never commit `.env` or secrets):
 
-- `InMemoryTokenRevocationStore` (in `commerce-api`) and `McpSessionStore` (in `mcp-server`) are **in-memory** stores.
-- Run **exactly one instance** of `commerce-api` and `mcp-server` until these are replaced with a shared backing store (e.g. Redis or PostgreSQL).
+| Variable | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | Yes | Neon PostgreSQL pooled connection string (`?sslmode=require`) |
+| `JWT_SECRET` | Yes | Cryptographically random 48+ byte secret (must NOT contain `replace-with`) |
+| `LLM_PROVIDER` | Yes | `google` \| `openai` \| `anthropic` (approved: `google`) |
+| `LLM_MODEL` | Yes | Approved: `gemini-3.5-flash-lite` |
+| `LLM_API_KEY` | Yes | Provider API key stored as a Vercel encrypted secret |
+| `CORS_ORIGIN` | Recommended | Your exact Vercel URL (`https://<project>.vercel.app`) |
+| `CONFIRMATION_TTL_MINUTES` | Optional | Default `10` |
+| `AGENT_REQUEST_TIMEOUT_MS` | Optional | Default `55000` recommended on Hobby/60s `maxDuration` (`90000` default in code) |
+| `AGENT_TRANSIENT_MAX_RETRIES` | Optional | Default `2` |
+| `ORDER_SIMULATOR_ENABLED` | Optional | Default `true` (lazy atomic progression on order reads) |
+| `ORDER_SIMULATOR_STEP_MS` | Optional | Default `30000` (30s per lifecycle step) |
+| `CRON_SECRET` | Optional | Protects `/api/cron/orders` if you enable a Vercel Cron schedule |
 
-## Persistent PostgreSQL Volume & Backups
+## Neon Database Migration & Dataset Import
 
-- PostgreSQL data is stored in the named volume `twiggy_genie_postgres_data` (`/var/lib/postgresql/data`).
-- Configure automated scheduled backups (`pg_dump` or managed DB snapshots) and test restoration before accepting real user data.
-- Never run `docker compose down -v` in environments holding data you need to keep.
+Run once from your machine pointing `DATABASE_URL` at your **Neon direct (non-pooled)** connection string:
+
+```powershell
+$env:DATABASE_URL="postgresql://<user>:<password>@<neon-direct-host>/<db>?sslmode=require"
+npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma
+npx tsx packages/database/src/seed.ts
+```
+
+`seed.ts` is strictly idempotent (`120` restaurants, `3,000` dishes). Repeat runs skip existing rows safely.
+
+## Serverless Design Notes & Limitations
+
+- **MCP transport**: `api/mcp.ts` runs in **stateless Streamable HTTP mode** (`sessionIdGenerator: undefined`), authenticating every request directly against the Commerce API via Bearer JWT and never assuming in-memory session persistence across invocations.
+- **Order lifecycle simulator**: Because serverless functions do not run persistent `setInterval` loops, order status progresses atomically and lazily on `GET /api/orders` and `GET /api/orders/:id` (plus optional `/api/cron/orders`), enforcing forward-only transitions (`placed → accepted → preparing → out_for_delivery → delivered`), never advancing `cancelled`/`delivered`, and checking ownership first.
+- **Token revocation**: `InMemoryTokenRevocationStore` only persists inside a warm serverless instance. For cross-instance logout revocation in high-security production, back `TokenRevocationStore` with Redis or a database table.
+- **Voice input**: HTTPS is provided automatically by Vercel, which satisfies browser microphone requirements for the Web Speech API (`SpeechRecognition`).
+- **Backups**: Use Neon's point-in-time recovery / branching for PostgreSQL backups.

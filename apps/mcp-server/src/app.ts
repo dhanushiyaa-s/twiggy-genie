@@ -14,6 +14,11 @@ export interface CreateMcpAppOptions {
   config?: McpServerConfig;
   commerceClient?: CommerceApiClient;
   sessionStore?: McpSessionStore;
+  /**
+   * When true, runs stateless Streamable HTTP (no Mcp-Session-Id persistence)
+   * suitable for serverless deployments such as Vercel Functions.
+   */
+  stateless?: boolean;
 }
 
 function sendJsonRpcError(
@@ -72,6 +77,7 @@ export function createMcpApp(options: CreateMcpAppOptions = {}): {
     res.status(200).json({
       status: 'ok',
       service: 'mcp-server',
+      mode: options.stateless ? 'stateless' : 'stateful',
       activeSessions: sessionStore.size(),
     });
   });
@@ -111,6 +117,29 @@ export function createMcpApp(options: CreateMcpAppOptions = {}): {
   app.post('/mcp', async (req: Request, res: Response) => {
     const auth = await authenticateRequest(req, res);
     if (!auth) return;
+
+    if (options.stateless) {
+      const server = createTwiggyMcpServer(commerceClient, {
+        getBearerToken: () => auth.token,
+      });
+      const transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+      });
+      res.on('close', () => {
+        void transport.close();
+        void server.close();
+      });
+      try {
+        await server.connect(transport);
+        await transport.handleRequest(req as unknown as IncomingMessage, res, req.body);
+      } catch (err) {
+        console.error('MCP stateless POST handler error:', err);
+        if (!res.headersSent) {
+          sendJsonRpcError(res, 500, -32603, 'Internal MCP server error.');
+        }
+      }
+      return;
+    }
 
     const sessionId = getSessionIdHeader(req);
     if (sessionId) {
@@ -183,6 +212,10 @@ export function createMcpApp(options: CreateMcpAppOptions = {}): {
   });
 
   app.get('/mcp', async (req: Request, res: Response) => {
+    if (options.stateless) {
+      sendJsonRpcError(res, 405, -32000, 'Method not allowed in stateless MCP mode.');
+      return;
+    }
     const auth = await authenticateRequest(req, res);
     if (!auth) return;
 
@@ -213,6 +246,10 @@ export function createMcpApp(options: CreateMcpAppOptions = {}): {
   });
 
   app.delete('/mcp', async (req: Request, res: Response) => {
+    if (options.stateless) {
+      sendJsonRpcError(res, 405, -32000, 'Method not allowed in stateless MCP mode.');
+      return;
+    }
     const auth = await authenticateRequest(req, res);
     if (!auth) return;
 

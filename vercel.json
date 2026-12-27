@@ -1,0 +1,38 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/commerce.ts": {
+      "maxDuration": 30
+    },
+    "api/mcp.ts": {
+      "maxDuration": 30
+    },
+    "api/agent.ts": {
+      "maxDuration": 60
+    },
+    "api/cron/orders.ts": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/commerce/:path*", "destination": "/api/commerce" },
+    { "source": "/agent/:path*", "destination": "/api/agent" },
+    { "source": "/mcp", "destination": "/api/mcp" },
+    { "source": "/api/eval/:path*", "destination": "/api/commerce" },
+    { "source": "/api/auth/:path*", "destination": "/api/commerce" },
+    { "source": "/api/profile/:path*", "destination": "/api/commerce" },
+    { "source": "/api/profile", "destination": "/api/commerce" },
+    { "source": "/api/restaurants/:path*", "destination": "/api/commerce" },
+    { "source": "/api/restaurants", "destination": "/api/commerce" },
+    { "source": "/api/cart/:path*", "destination": "/api/commerce" },
+    { "source": "/api/cart", "destination": "/api/commerce" },
+    { "source": "/api/orders/:path*", "destination": "/api/commerce" },
+    { "source": "/api/orders", "destination": "/api/commerce" },
+    { "source": "/api/confirmations/:path*", "destination": "/api/commerce" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

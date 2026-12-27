@@ -14,6 +14,7 @@
     "eval:mcp": "node --env-file=.env --import tsx evals/run-evals.ts",
     "eval:llm": "node --env-file=.env --import tsx evals/run-live-llm-evals.ts",
     "build:web": "npm run build --workspace=@twiggy/web",
+    "build:vercel": "npx prisma generate --schema=packages/database/prisma/schema.prisma && npm run build:web",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

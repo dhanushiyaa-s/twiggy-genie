@@ -11,8 +11,17 @@ import {
   placeOrder,
   previewOrder,
 } from '../services/order.service.js';
+import { advanceOrderToElapsedStep } from '../services/order-simulator.js';
 
 const OrderIdParamSchema = z.string().uuid('Order ID must be a valid UUID');
+
+function getLazySimulatorStepMs(): number | null {
+  if ((process.env.ORDER_SIMULATOR_ENABLED ?? 'true').toLowerCase() === 'false') {
+    return null;
+  }
+  const raw = Number(process.env.ORDER_SIMULATOR_STEP_MS ?? 30_000);
+  return Number.isInteger(raw) && raw > 0 ? raw : 30_000;
+}
 
 export function createOrderRouter(
   prisma: PrismaClient,
@@ -49,6 +58,19 @@ export function createOrderRouter(
     '/',
     requireAuth,
     asyncHandler(async (req, res) => {
+      const stepMs = getLazySimulatorStepMs();
+      if (stepMs !== null) {
+        const active = await prisma.order.findMany({
+          where: {
+            userId: req.auth!.userId,
+            status: { in: ['placed', 'accepted', 'preparing', 'out_for_delivery'] },
+          },
+          select: { id: true },
+        });
+        for (const o of active) {
+          await advanceOrderToElapsedStep(prisma, o.id, stepMs);
+        }
+      }
       const orders = await listOrders(prisma, req.auth!.userId);
       res.status(200).json({ orders });
     }),
@@ -59,6 +81,16 @@ export function createOrderRouter(
     requireAuth,
     asyncHandler(async (req, res) => {
       const orderId = OrderIdParamSchema.parse(req.params.id);
+      const stepMs = getLazySimulatorStepMs();
+      if (stepMs !== null) {
+        const owned = await prisma.order.findFirst({
+          where: { id: orderId, userId: req.auth!.userId },
+          select: { id: true },
+        });
+        if (owned) {
+          await advanceOrderToElapsedStep(prisma, orderId, stepMs);
+        }
+      }
       const order = await getOrderById(prisma, req.auth!.userId, orderId);
       res.status(200).json({ order });
     }),
