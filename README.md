@@ -125,11 +125,11 @@ npm run test:e2e            # Run 6-test Playwright E2E browser suite (3 full-st
 - **Dataset**: `120` restaurants, `3,000` dishes, `40` intents validated, normalized (SHA-256 deterministic), and imported idempotently into PostgreSQL 16.
 - **Commerce API**: 21 endpoints across auth, profiles, `POST /api/eval/token` (mandatory `budget`), discovery/menus, single-restaurant carts, preview, backend-managed `> ₹2,000` high-value ack, atomic placement, tracking, cancellation, plus deterministic `OrderLifecycleSimulator`.
 - **MCP Server**: Streamable HTTP (`/mcp`) with exact 8 `.strict()` tools, live bearer validation, session-to-user binding (`403` on cross-user hijack), and out-of-band high-value token stripping. Verified independently using `@modelcontextprotocol/sdk` client against the live Docker container.
-- **Docker Compose Deployment**: All 5 containers (`postgres`, `commerce-api`, `mcp-server`, `agent`, `web`) built and verified healthy locally on Windows 11 Docker Desktop; `12/12` smoke tests passed through Nginx proxy; PostgreSQL volume persistence verified across restart.
+- **Docker Compose Deployment (Local Only)**: All 5 containers (`postgres`, `commerce-api`, `mcp-server`, `agent`, `web`) were built and verified healthy **locally on Windows 11 Docker Desktop** (`12/12` smoke tests through Nginx proxy, PostgreSQL volume persistence across restart). This is **not** a public cloud deployment.
 - **Unit & Integration Tests**: `12/12` files, **`75/75` tests passed** (includes `tests/order-simulator.test.ts` 4/4 and `tests/voice-interface.test.ts` 4/4).
-- **Playwright E2E Tests**: **`6/6` tests passed** against the live Docker Compose stack (`tests/e2e/twiggy-genie.spec.ts` 3/3 + `tests/e2e/voice-interface.spec.ts` 3/3).
-- **40-Intent MCP Evaluation** (`evals/reports/mcp-eval-report.json`, deterministic MCP client): `40/40` (`100%`), `0` dietary/allergen/budget violations, `4/4` adversarial checks passed, avg `2.4` tool calls, avg `209.7 ms`.
-- **Live LLM Evaluation** (`evals/reports/live-llm-eval-report.json`, `google / gemini-3.5-flash-lite`, `26` scenarios defined — **resumable, NOT 26/26 passed**):
+- **Playwright E2E Tests**: **`6/6` tests passed** against the local Docker Compose stack (`tests/e2e/twiggy-genie.spec.ts` 3/3 + `tests/e2e/voice-interface.spec.ts` 3/3).
+- **40-Intent MCP Evaluation** (`evals/reports/mcp-eval-report.json`, deterministic MCP client — **separate from live LLM evaluation**): `40/40` (`100%`), `0` dietary/allergen/budget violations, `4/4` adversarial checks passed, avg `2.4` tool calls, avg `209.7 ms`.
+- **Live LLM Evaluation** (`evals/reports/live-llm-eval-report.json`, `google / gemini-3.5-flash-lite`, `26` scenarios defined — **incomplete, NOT 26/26 passed**):
   - **`2` passed** (`intent-01`, `intent-02`)
   - **`1` quota-blocked** (`intent-03` — Google Free Tier `15 RPM` limit, `LLM_QUOTA_EXHAUSTED`, stopped immediately with zero retries)
   - **`23` not run** (`NOT_RUN`)
@@ -137,11 +137,13 @@ npm run test:e2e            # Run 6-test Playwright E2E browser suite (3 full-st
 
 ## Production-Readiness Checklist & Known Limitations
 
-- [x] Replace placeholder `JWT_SECRET` in local `.env` (must rotate per environment for production).
+> **Status: NOT production-ready and NOT deployed to a public cloud.** See [DEPLOYMENT.md](./DEPLOYMENT.md) for deployment architecture and requirements.
+
+- [ ] Provision and rotate a unique, cryptographically random `JWT_SECRET` (48+ bytes) in your production secret manager (local `.env` replacement is for local development only).
 - [ ] Complete the remaining `24/26` live LLM scenarios (`1` quota-blocked, `23` not run) in `npm run eval:llm` with pacing (`LIVE_EVAL_DELAY_MS=15000`) or a paid Gemini tier.
-- [ ] Replace `InMemoryTokenRevocationStore` and `McpSessionStore` with Redis/DB-backed stores for multi-replica deployments.
+- [ ] Replace `InMemoryTokenRevocationStore` and `McpSessionStore` with Redis/DB-backed stores before running more than one replica of `commerce-api` or `mcp-server`.
 - [ ] Fix minor stale `"Live LLM key not configured"` banner in `apps/web/src/App.tsx` if `/agent/health` fails transiently during container restarts.
-- [ ] Put TLS termination (reverse proxy / load balancer) in front of all services and restrict `CORS_ORIGIN` to the exact frontend origin.
+- [ ] Deploy behind TLS termination (HTTPS) and restrict `CORS_ORIGIN` to the exact production frontend origin.
 - [ ] Add structured request logging, rate limiting on `/api/auth/*` & `/api/eval/token`, and automated backups for `twiggy_genie_postgres_data`.
 - [ ] Note: Browser Web Speech API (`SpeechRecognition`) requires official Chrome/Edge/Safari and network access to the browser's speech recognition service.
 - [ ] Note: Declared allergen tags do not establish absence of kitchen cross-contact.

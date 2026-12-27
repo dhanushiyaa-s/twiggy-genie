@@ -12,6 +12,36 @@ Authoritative backend for authentication, user profiles, evaluation tokens, and 
 - `PATCH /api/profile` — requires bearer token; updates profile fields with shared Zod validation and `lat`/`lng` pairing check.
 - `POST /api/eval/token` — creates a fresh isolated evaluation user (`isEvalUser: true`) and returns `201 { token }`.
 
+### `POST /api/eval/token` Contract
+
+Validated by `EvalTokenRequestSchema` in `packages/validation/src/schemas.ts`. All four fields (`diet`, `allergens`, `city`, `budget`) are required by the contract:
+
+```json
+{
+  "diet": "veg",
+  "allergens": ["peanut"],
+  "city": "Bengaluru",
+  "budget": 500
+}
+```
+
+| Field | Validation |
+|---|---|
+| `diet` | Required. One of `"veg"`, `"jain"`, `"eggetarian"`, `"nonveg"`. |
+| `allergens` | Required by contract (`AllergenArrayTransformSchema`; normalized array of canonical allergens — Zod applies `.default([])` if omitted). |
+| `city` | Required. One of `"Bengaluru"`, `"Chennai"`, `"Delhi"`, `"Hyderabad"`, `"Mumbai"`, `"Pune"`. |
+| `budget` | Required. Positive finite integer (`z.number().int().positive().finite()`). |
+
+Response (`201 Created`):
+
+```json
+{
+  "token": "<bearer-jwt>"
+}
+```
+
+Each request creates a fresh evaluation user (`isEvalUser: true`, nullable `address`/`lat`/`lng`) and returns a valid bearer JWT usable with both the Commerce API and the MCP server (`/mcp`).
+
 ## Phase 6A Endpoints (Implemented)
 
 All discovery endpoints require a valid bearer token and automatically apply the authenticated user's profile diet, allergen safety rules (fail-closed), and ETA coordinates (with deterministic city-centre fallback for eval users). Query filters may narrow restrictions but can never relax them.
