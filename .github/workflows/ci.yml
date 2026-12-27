@@ -52,6 +52,9 @@ jobs:
       - name: Import normalized dataset
         run: npx tsx packages/database/src/seed.ts
 
+      - name: Build backend workspaces
+        run: npm run build:server
+
       - name: Typecheck
         run: npm run typecheck
 

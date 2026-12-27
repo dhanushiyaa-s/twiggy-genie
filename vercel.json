@@ -6,16 +6,20 @@
   "outputDirectory": "apps/web/dist",
   "functions": {
     "api/commerce.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "{apps/commerce-api/dist/**,packages/database/dist/**,packages/validation/dist/**,packages/shared-types/dist/**,node_modules/.prisma/**}"
     },
     "api/mcp.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "{apps/mcp-server/dist/**,packages/validation/dist/**,packages/shared-types/dist/**}"
     },
     "api/agent.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "{apps/agent/dist/**,packages/validation/dist/**,packages/shared-types/dist/**}"
     },
     "api/cron/orders.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "{apps/commerce-api/dist/**,packages/database/dist/**,packages/validation/dist/**,packages/shared-types/dist/**,node_modules/.prisma/**}"
     }
   },
   "rewrites": [

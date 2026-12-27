@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { prisma } from '@twiggy/database';
-import { createApp } from '../apps/commerce-api/src/app.js';
+import { createApp } from '../apps/commerce-api/dist/app.js';
 
 // Reuse Express app across warm Vercel serverless invocations.
 const app = createApp({ prisma });

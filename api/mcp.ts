@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createMcpApp } from '../apps/mcp-server/src/app.js';
-import { loadMcpConfig } from '../apps/mcp-server/src/config.js';
+import { createMcpApp } from '../apps/mcp-server/dist/app.js';
+import { loadMcpConfig } from '../apps/mcp-server/dist/config.js';
 
 function resolveOrigin(req: IncomingMessage): string {
   const protoHeader = req.headers['x-forwarded-proto'];

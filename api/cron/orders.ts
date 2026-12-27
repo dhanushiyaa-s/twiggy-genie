@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { prisma } from '@twiggy/database';
-import { advanceEligibleOrders } from '../../apps/commerce-api/src/services/order-simulator.js';
+import { advanceEligibleOrders } from '../../apps/commerce-api/dist/services/order-simulator.js';
 
 /**
  * Serverless-compatible scheduled order progression endpoint (Vercel Cron).

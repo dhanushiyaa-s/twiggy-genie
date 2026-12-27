@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createAgentApp } from '../apps/agent/src/app.js';
-import { loadAgentConfig } from '../apps/agent/src/config.js';
+import { createAgentApp } from '../apps/agent/dist/app.js';
+import { loadAgentConfig } from '../apps/agent/dist/config.js';
 
 function resolveOrigin(req: IncomingMessage): string {
   const protoHeader = req.headers['x-forwarded-proto'];

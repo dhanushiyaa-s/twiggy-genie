@@ -2,6 +2,7 @@
   "name": "twiggy-genie",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "AI-powered food ordering platform with a commerce API, remote MCP server, and Genie agent.",
   "workspaces": [
     "apps/*",
@@ -14,7 +15,8 @@
     "eval:mcp": "node --env-file=.env --import tsx evals/run-evals.ts",
     "eval:llm": "node --env-file=.env --import tsx evals/run-live-llm-evals.ts",
     "build:web": "npm run build --workspace=@twiggy/web",
-    "build:vercel": "npx prisma generate --schema=packages/database/prisma/schema.prisma && npm run build:web",
+    "build:server": "tsc -p packages/shared-types/tsconfig.build.json && tsc -p packages/validation/tsconfig.build.json && tsc -p packages/database/tsconfig.build.json && tsc -p apps/commerce-api/tsconfig.build.json && tsc -p apps/mcp-server/tsconfig.build.json && tsc -p apps/agent/tsconfig.build.json",
+    "build:vercel": "npx prisma generate --schema=packages/database/prisma/schema.prisma && npm run build:server && npm run build:web",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
